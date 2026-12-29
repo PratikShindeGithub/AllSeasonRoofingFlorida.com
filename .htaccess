@@ -1,0 +1,39 @@
+# Force HTTPS + 301 Redirect www to canonical non-www (https://allseasonroofingflorida.com)
+RewriteEngine On
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} ^www\.allseasonroofingflorida\.com$ [NC]
+RewriteRule ^ https://allseasonroofingflorida.com%{REQUEST_URI} [R=301,L]
+
+# Clean canonical redirects for legacy / index.html URLs
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^index\.html$ https://allseasonroofingflorida.com/ [R=301,L,NC]
+
+RewriteCond %{THE_REQUEST} \s/+(.+)/index\.html[\s?] [NC]
+RewriteRule ^(.+)/index\.html$ https://allseasonroofingflorida.com/$1/ [R=301,L,NC]
+
+# Ensure trailing slashes on directory-backed routes
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_URI} !/$
+RewriteRule ^(.+)$ https://allseasonroofingflorida.com/$1/ [R=301,L]
+
+# Optional convenience redirects for common alternate slugs
+RewriteRule ^(about|about-us)/?$ https://allseasonroofingflorida.com/all-about-pompano-beach-roofing-contractor/ [R=301,L,NC]
+RewriteRule ^contact/?$ https://allseasonroofingflorida.com/contact-us/ [R=301,L,NC]
+RewriteRule ^appointments?/?$ https://allseasonroofingflorida.com/roofingcontractorpompanobeach/ [R=301,L,NC]
+
+# Security headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(webp|png|jpe?g|svg|ico|css|js)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+# Protect sensitive local config files
+<Files "mail-config.php">
+  Require all denied
+</Files>
+<Files "mail-config.example.php">
+  Require all denied
+</Files>
