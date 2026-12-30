@@ -2,9 +2,10 @@
  * Cloudflare Worker — Static Assets + POST /api/lead
  *
  * Serves All Season Roofing Contractor (allseasonroofingflorida.com).
- * Static pages, images, _headers, _redirects, and 404.html are handled directly
- * by Cloudflare Workers Static Assets (zero Worker CPU on page views).
- * Only /api/* invokes this Worker (via assets.run_worker_first).
+ * Static pages, images, _headers, _redirects, and 404.html are handled by
+ * Cloudflare Workers Static Assets.
+ * The Worker runs for every path except /assets/* (assets.run_worker_first), to
+ * serve /mcp, /api/*, and Markdown to clients that send Accept: text/markdown.
  *
  * Configure ONE email provider in Cloudflare Dashboard ->
  *   Workers & Pages -> <your worker> -> Settings -> Variables and Secrets:
@@ -20,6 +21,8 @@
  * If neither key is configured yet, returns 503 so the frontend cleanly shows
  * the mailto:info@allseasonroofingflorida.com + phone fallback.
  */
+
+import { handleMcp } from "./mcp.js";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -224,9 +227,49 @@ async function handleLeadPost(request, env) {
   );
 }
 
+// True when the client lists text/markdown and ranks it at least as high as HTML.
+const prefersMarkdown = (accept) => {
+  const q = {};
+  for (const part of (accept || "").toLowerCase().split(",")) {
+    const [type, ...params] = part.split(";").map((s) => s.trim());
+    const weight = params.find((p) => p.startsWith("q="));
+    q[type] = weight ? Number(weight.slice(2)) || 0 : 1;
+  }
+  return q["text/markdown"] > 0 && q["text/markdown"] >= (q["text/html"] ?? 0);
+};
+
+async function servePage(request, env, url) {
+  const isPage = url.pathname.endsWith("/");
+  const isRead = request.method === "GET" || request.method === "HEAD";
+
+  if (isPage && isRead && prefersMarkdown(request.headers.get("Accept"))) {
+    const md = await env.ASSETS.fetch(
+      new Request(new URL(`${url.pathname}index.md`, url), { method: request.method })
+    );
+    if (md.ok) {
+      const headers = new Headers(md.headers);
+      headers.set("Content-Type", "text/markdown; charset=utf-8");
+      headers.set("Vary", "Accept");
+      headers.delete("ETag"); // conditional headers are not forwarded above
+      headers.delete("X-Robots-Tag"); // that rule is for direct .md URLs
+      return new Response(md.body, { status: 200, headers });
+    }
+  }
+
+  const res = await env.ASSETS.fetch(request);
+  if (!isPage) return res;
+  const out = new Response(res.body, res);
+  out.headers.append("Vary", "Accept");
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/mcp") {
+      return handleMcp(request, env);
+    }
 
     if (url.pathname === "/api/lead") {
       if (request.method === "OPTIONS") {
@@ -242,6 +285,6 @@ export default {
       return jsonResp({ ok: false, error: "Not found." }, 404);
     }
 
-    return env.ASSETS.fetch(request);
+    return servePage(request, env, url);
   },
 };

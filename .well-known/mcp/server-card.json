@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
+  "version": "1.0.0",
+  "protocolVersion": "2025-06-18",
+  "name": "all-season-roofing",
+  "serverInfo": {
+    "name": "all-season-roofing",
+    "title": "All Season Roofing Contractor",
+    "version": "1.0.0"
+  },
+  "description": "Read-only information about All Season Roofing Contractor in Pompano Beach, Florida: contact details, service areas and website pages.",
+  "documentationUrl": "https://allseasonroofingflorida.com/llms.txt",
+  "endpoint": "https://allseasonroofingflorida.com/mcp",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "/mcp"
+  },
+  "capabilities": {
+    "tools": {}
+  },
+  "authentication": {
+    "required": false
+  }
+}

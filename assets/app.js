@@ -516,4 +516,77 @@
       );
     });
   });
+
+  // --------------------------------------------------------------------------
+  // WebMCP: tools for in-browser agents
+  // --------------------------------------------------------------------------
+  const modelContext = document.modelContext || navigator.modelContext;
+  if (modelContext && typeof modelContext.registerTool === "function") {
+    const reply = (text, isError = false) => ({ content: [{ type: "text", text }], isError });
+    const str = (description) => ({ type: "string", description });
+
+    const tools = [
+      {
+        name: "get_business_info",
+        description:
+          "Get the phone number, email, address, opening hours and service areas of All Season Roofing Contractor.",
+        inputSchema: { type: "object", properties: {} },
+        annotations: { readOnlyHint: true },
+        execute: async () =>
+          reply(
+            "All Season Roofing Contractor. Phone +1-954-515-8702. Email info@allseasonroofingflorida.com. " +
+              "Address: 3300 N Palm Aire Dr, Apt 403, Pompano Beach, FL 33069. " +
+              "Hours (Eastern): Mon-Fri 8 AM-6 PM, Sat 9 AM-3 PM. " +
+              "Serves Pompano Beach, Fort Lauderdale, Deerfield Beach, Boca Raton, Lighthouse Point, " +
+              "Coconut Creek, Coral Springs, Tamarac and Broward County."
+          ),
+      },
+      {
+        name: "request_roof_inspection",
+        description:
+          "Send a free roof inspection request to All Season Roofing Contractor. This emails the business the " +
+          "person's contact details, so use only details they gave you and only after they ask you to send it.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            name: str("Full name"),
+            phone: str("Phone number"),
+            email: str("Email address"),
+            area: str("City or neighborhood of the property"),
+            service: str("Service needed, for example roof repair or tile roof replacement"),
+            preferred_date: str("Preferred inspection window"),
+            notes: str("Project details"),
+          },
+          required: ["name", "phone", "email", "area", "service"],
+        },
+        execute: async (input) => {
+          try {
+            const res = await fetch(leadEndpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ ...input, scope: "WebMCP Agent Request", page_url: location.href }),
+            });
+            const data = await res.json().catch(() => null);
+            if (res.ok && data && data.ok === true) {
+              return reply("Request sent. The team follows up during business hours.");
+            }
+            return reply(
+              `Not sent. ${(data && data.error) || "Please call +1 954-515-8702."}`,
+              true
+            );
+          } catch (_) {
+            return reply("Not sent: the server could not be reached. Please call +1 954-515-8702.", true);
+          }
+        },
+      },
+    ];
+
+    tools.forEach((tool) => {
+      try {
+        Promise.resolve(modelContext.registerTool(tool)).catch(() => {});
+      } catch (_) {
+        // A browser with a different WebMCP draft must not break the page.
+      }
+    });
+  }
 })();

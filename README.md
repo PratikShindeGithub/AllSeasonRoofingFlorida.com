@@ -5,7 +5,7 @@ Static **HTML / CSS / Vanilla JS** website built for **All Season Roofing Contra
 ## Cloudflare Deployment Settings
 - **Build command:** *(leave empty)*
 - **Deploy command:** `npx wrangler deploy`
-- **Config file:** `wrangler.jsonc` (serves `.` as static assets with `auto-trailing-slash`, `404-page`, and runs `src/worker.js` only for `/api/*`)
+- **Config file:** `wrangler.jsonc` (serves `.` as static assets with `auto-trailing-slash`, `404-page`, and runs `src/worker.js` for every path except `/assets/*`)
 
 ## Expired Domain Setup (`www` + non-`www` & HTTP/HTTPS)
 All 15 originally indexed URLs, the live Google Business Profile Appointments URL (`/roofingcontractorpompanobeach/`), and the homepage (`/`) are preserved verbatim using `<slug>/index.html` trailing-slash directories. All canonical tags, `sitemap.xml`, and JSON-LD point to `https://allseasonroofingflorida.com/.../`.
@@ -37,6 +37,14 @@ Set **one** provider in **Cloudflare Dashboard → Workers & Pages → `<your wo
   - `WEB3FORMS_ACCESS_KEY` *(secret)*
 
 Until an API key is configured, the form cleanly falls back to displaying a one-click `mailto:info@allseasonroofingflorida.com` link and `+1 954-515-8702`.
+
+## Agent Readiness
+After editing page content, run `python3 scripts/build_agent_files.py` and commit the result. It rewrites each page's `index.md`, `llms.txt` and the `<lastmod>` dates in `sitemap.xml`.
+
+- **Markdown:** `Accept: text/markdown` on any page URL returns its `index.md`. Because the Worker now runs on page views, they count toward Workers request limits.
+- **MCP:** read-only server at `/mcp` (`src/mcp.js`), advertised by `/.well-known/mcp/server-card.json`.
+- **WebMCP:** `get_business_info` and `request_roof_inspection` are registered in `assets/app.js`. Bump the `?v=` query on the script tags when that file changes.
+- **robots.txt:** `Content-Signal: search=yes, ai-input=yes, ai-train=no`.
 
 ## Files Included
 - `wrangler.jsonc` — Cloudflare Workers Static Assets config
