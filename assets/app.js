@@ -326,7 +326,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 7. Accessible Lead & Free Inspection Forms (send-lead.php + mailto fallback)
+  // 7. Accessible Lead & Free Inspection Forms (Cloudflare /api/lead + mailto fallback)
   // --------------------------------------------------------------------------
   const attachInvalidFallback = (form) => {
     if (CSS.supports("selector(:user-invalid)")) return;
@@ -357,16 +357,7 @@
     });
   };
 
-  const leadEndpoint = (() => {
-    try {
-      if (document.currentScript && document.currentScript.src) {
-        return new URL("../send-lead.php", document.currentScript.src).toString();
-      }
-    } catch (_) {
-      // Fallback below
-    }
-    return "/send-lead.php";
-  })();
+  const leadEndpoint = "/api/lead";
 
   const escapeHtml = (str) =>
     String(str || "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[ch]));

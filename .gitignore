@@ -1,5 +1,7 @@
-# Local secrets / SMTP credentials
-mail-config.php
+# Local environment secrets & Cloudflare tooling
+.dev.vars
+.wrangler/
+node_modules/
 
 # OS / editor artifacts
 .DS_Store

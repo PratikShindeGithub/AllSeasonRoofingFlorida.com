@@ -1,0 +1,16 @@
+# Legacy & convenience 301 path redirects for Cloudflare Pages
+# NOTE: Hostname redirects (www -> non-www and http -> https) MUST be configured
+# in Cloudflare Dashboard -> Rules -> Redirect Rules (Single Redirect) because
+# _redirects only matches URL paths. See README.md for the exact expression.
+
+/index.html / 301
+/about /all-about-pompano-beach-roofing-contractor/ 301
+/about/ /all-about-pompano-beach-roofing-contractor/ 301
+/about-us /all-about-pompano-beach-roofing-contractor/ 301
+/about-us/ /all-about-pompano-beach-roofing-contractor/ 301
+/contact /contact-us/ 301
+/contact/ /contact-us/ 301
+/appointment /roofingcontractorpompanobeach/ 301
+/appointment/ /roofingcontractorpompanobeach/ 301
+/appointments /roofingcontractorpompanobeach/ 301
+/appointments/ /roofingcontractorpompanobeach/ 301
