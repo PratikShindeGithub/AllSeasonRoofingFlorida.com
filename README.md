@@ -2,6 +2,14 @@
 
 Static **HTML / CSS / Vanilla JS** website built for **All Season Roofing Contractor** (Pompano Beach, Florida) and configured for **Cloudflare Workers with Static Assets** (`npx wrangler deploy`).
 
+## Hosting: Hostinger
+The live site is on Hostinger. Upload the repository (including the hidden `.htaccess` and `.well-known/`) to `public_html`.
+- `.htaccess`: redirects, headers, 404 page, Markdown negotiation, `/mcp` and `/api/lead` routing.
+- `mcp.php`: the MCP server. Keep it in step with `src/mcp.js`.
+- `api/lead.php`: emails form submissions with PHP `mail()`; the `info@` mailbox must exist in hPanel.
+
+The Cloudflare files and sections below (`wrangler.jsonc`, `src/`, `_headers`, `_redirects`) are not used by Hostinger.
+
 ## Cloudflare Deployment Settings
 - **Build command:** *(leave empty)*
 - **Deploy command:** `npx wrangler deploy`
