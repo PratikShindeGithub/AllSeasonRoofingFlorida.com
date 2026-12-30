@@ -1,13 +1,17 @@
 /**
- * Cloudflare Pages Function — POST /api/lead
+ * Cloudflare Worker — Static Assets + POST /api/lead
  *
- * Handles free inspection, estimate, and quick-lead form submissions for
- * All Season Roofing Contractor (allseasonroofingflorida.com).
+ * Serves All Season Roofing Contractor (allseasonroofingflorida.com).
+ * Static pages, images, _headers, _redirects, and 404.html are handled directly
+ * by Cloudflare Workers Static Assets (zero Worker CPU on page views).
+ * Only /api/* invokes this Worker (via assets.run_worker_first).
  *
- * Configure ONE of the following in Cloudflare Pages -> Settings -> Environment Variables:
+ * Configure ONE email provider in Cloudflare Dashboard ->
+ *   Workers & Pages -> <your worker> -> Settings -> Variables and Secrets:
+ *
  *   Option A (Recommended): Resend API
  *     - RESEND_API_KEY       (secret)
- *     - LEAD_FROM_EMAIL      (optional, e.g. "All Season Roofing <noreply@allseasonroofingflorida.com>")
+ *     - LEAD_FROM_EMAIL      (optional, e.g. "All Season Roofing Contractor <noreply@allseasonroofingflorida.com>")
  *     - LEAD_TO_EMAIL        (optional, defaults to "info@allseasonroofingflorida.com")
  *
  *   Option B: Web3Forms API
@@ -40,6 +44,7 @@ const isAllowedOrigin = (origin) => {
     return (
       host === "allseasonroofingflorida.com" ||
       host === "www.allseasonroofingflorida.com" ||
+      host.endsWith(".workers.dev") ||
       host.endsWith(".pages.dev") ||
       host === "localhost" ||
       host === "127.0.0.1"
@@ -49,9 +54,7 @@ const isAllowedOrigin = (origin) => {
   }
 };
 
-export async function onRequestPost(context) {
-  const { request, env } = context;
-
+async function handleLeadPost(request, env) {
   const origin = request.headers.get("Origin") || "";
   if (!isAllowedOrigin(origin)) {
     return jsonResp({ ok: false, error: "Origin not permitted." }, 403);
@@ -124,7 +127,7 @@ export async function onRequestPost(context) {
   lines.push(`Submitted At (UTC): ${new Date().toISOString()}`);
   const plainBody = lines.join("\n");
 
-  // Option A: Resend Email API (recommended for Cloudflare Pages)
+  // Option A: Resend Email API (recommended)
   if (env.RESEND_API_KEY) {
     try {
       const r = await fetch("https://api.resend.com/emails", {
@@ -221,9 +224,24 @@ export async function onRequestPost(context) {
   );
 }
 
-export function onRequest(context) {
-  if (context.request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: JSON_HEADERS });
-  }
-  return jsonResp({ ok: false, error: "Method not allowed." }, 405);
-}
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/lead") {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: JSON_HEADERS });
+      }
+      if (request.method === "POST") {
+        return handleLeadPost(request, env);
+      }
+      return jsonResp({ ok: false, error: "Method not allowed." }, 405);
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      return jsonResp({ ok: false, error: "Not found." }, 404);
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};
